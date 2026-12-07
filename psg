@@ -2,43 +2,102 @@
 
 import random
 import os
+import pyAesCrypt
+
+from io import BytesIO
+from pathlib import Path
+from pyfiglet import figlet_format
+
+
+# import getpass
+# x = getpass.getpass("")
+# Argon2id
+
+
 
 numbers = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
 symbols = ("@", "#", "$", "%", "&", "*", "?")
 letters =  (
-    "a", "b", "c", "d", "e", "f", "g",
-    "h", "i", "j", "k", "l", "m", "n",
-    "o", "p", "q", "r", "s", "t", "u",
-    "v", "w", "x", "y", "z"
-)
+        "a", "b", "c", "d", "e", "f", "g",
+        "h", "i", "j", "k", "l", "m", "n",
+        "o", "p", "q", "r", "s", "t", "u",
+        "v", "w", "x", "y", "z"
+        )
 
-default = input("Generate default Password? y/n: ").lower()
-usecase = input("Generate password for? ")
-username = input("Username: ") 
+buffer = BytesIO()
 
-length = 12
-password = []
+# default = input("Generate default Password? y/n: ").lower()
 
-rng = random.SystemRandom() 
+def generate_pswd():
+    usecase = input("\nGenerate password for? ")
+    username = input("Username: ") 
+    pswd = input("Encryption password: ")
 
-for i in range(2):
-    password.append(rng.choice(letters).upper())
-    password.append(rng.choice(letters))
+    length = 12
+    password = []
 
-for i in range(4):
-    password.append(rng.choice(symbols))
-    password.append(rng.choice(numbers))
+    rng = random.SystemRandom() 
 
-rng.shuffle(password)
-newpassword = "".join(password)
+    for i in range(2):
+        password.append(rng.choice(letters).upper())
+        password.append(rng.choice(letters))
 
-os.mkdir("folder")
+    for i in range(4):
+        password.append(rng.choice(symbols))
+        password.append(rng.choice(numbers))
 
-file = "./folder/.not_passwords.txt"
+    rng.shuffle(password)
+    newpassword = "".join(password)
 
-with open(file, "a") as f:
-    f.write(f' for: {usecase} \n username: {username} \n password: {newpassword} \n\n')
+    os.mkdir("folder")
 
+    file = Path("./folder/.not_passwords.txt.aes")
+    text = f'for: {usecase} \n username: {username} \n password: {newpassword} \n\n'
+ 
+    if  file.exists():
+        with open(file, "rb") as encrypted_file:
+                with buffer as f:
+                  pyAesCrypt.decryptStream(encrypted_file, f, pswd)
+                  f.seek(0, 2)
+                  f.write(text.encode("utf-8"))
+                  f.seek(0)
 
+                  with open("./folder/.not_passwords.txt.aes.tmp", "wb") as encrypted_file:
+                    pyAesCrypt.encryptStream(f, encrypted_file, pswd)
 
+                  pathlib.Path("./folder/.not_passwords.txt.aes.temp").replace(file)
+    else:
+                   with buffer as f:
+                        f.write(text.encode("utf-8"))
+                        f.seek(0)
 
+                        with open(file, "wb") as encrypted_file:
+                            pyAesCrypt.encryptStream(f, encrypted_file, pswd, 64 * 1024)
+
+def view_pswd():
+    print("helo")
+
+def get_pswd():
+    print("helo")
+
+def cli():
+    print(figlet_format("Pswd Manager", justify="center", font="slant", width=60))
+
+    options = input("""
+1. Generate password
+2. Get a password 
+3. View passwords file
+                
+> """)
+
+    if options == "1":
+        generate_pswd()
+
+    elif options == "2":
+        view_pswd()
+
+    else: 
+        print("Not a Valid Option")
+        #Loop to try again
+
+cli()
