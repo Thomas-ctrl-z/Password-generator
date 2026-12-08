@@ -3,6 +3,7 @@
 import random
 import os
 import pyAesCrypt
+import json
 
 from io import BytesIO
 from pathlib import Path
@@ -51,8 +52,14 @@ def generate_pswd():
 
     os.mkdir("folder")
 
-    file = Path("./folder/.not_passwords.txt.aes")
-    text = f'for: {usecase} \n username: {username} \n password: {newpassword} \n\n'
+    file = Path("./folder/.not_passwords.jsonl.aes")
+    temp_file = Path("./folder/.not_passwords.jsonl.aes.tmp")
+
+    content = json.dumps({
+        "site": usecase,
+        "username": username,
+        "password": newpassword,
+        }) + "\n"
  
     if  file.exists():
         with open(file, "rb") as encrypted_file:
@@ -62,30 +69,56 @@ def generate_pswd():
                   f.write(text.encode("utf-8"))
                   f.seek(0)
 
-                  with open("./folder/.not_passwords.txt.aes.tmp", "wb") as encrypted_file:
-                    pyAesCrypt.encryptStream(f, encrypted_file, pswd)
-
-                  pathlib.Path("./folder/.not_passwords.txt.aes.temp").replace(file)
+                  with open(temp_file, "wb") as encrypted_output:
+                      pyAesCrypt.encryptStream(f, encrypted_output, pswd)
+                      
+        temp_file.replace(file)
+    
     else:
-                   with buffer as f:
-                        f.write(text.encode("utf-8"))
-                        f.seek(0)
 
-                        with open(file, "wb") as encrypted_file:
-                            pyAesCrypt.encryptStream(f, encrypted_file, pswd, 64 * 1024)
+        with buffer as f:
+            f.write(text.encode("utf-8"))
+            f.seek(0)
+            
+            with open(file, "wb") as encrypted_file:
+                pyAesCrypt.encryptStream(f, encrypted_file, pswd, 64 * 1024)
 
-def view_pswd():
-    print("helo")
+
+
+    def view_pswd():
+        print("helo")
 
 def get_pswd():
-    print("helo")
+    pswd = input("Encryption password: ")
+    service = input("Input the service that the password is for: ")
+    keyword = service.strip().casefold()
+    found = False
+
+    with open(file, "rb") as encrypted_file:
+        with buffer as f:
+            pyAesCrypt.decryptStream(encrypted_file, f, pswd)
+            f.seek(0)
+
+            for line in f:
+                account = json.loads(line)
+
+                if account["site"].strip().casefold() == keyword:
+                    print(f"""
+Username: {account['username']}
+Password: {account['password']}
+
+                          """)
+                    found = True
+    if not found:
+        print(f"No accounts found for {service}.")
+
 
 def cli():
     print(figlet_format("Pswd Manager", justify="center", font="slant", width=60))
 
     options = input("""
 1. Generate password
-2. Get a password 
+2. Retrieve a password 
 3. View passwords file
                 
 > """)
@@ -94,10 +127,14 @@ def cli():
         generate_pswd()
 
     elif options == "2":
+        get_pswd()
+
+    elif options == "3":
         view_pswd()
 
     else: 
         print("Not a Valid Option")
-        #Loop to try again
+        # Loop to try again
+        # While Loop
 
 cli()
