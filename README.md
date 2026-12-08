@@ -1,7 +1,14 @@
 # Password-generator
-Small CLI script that generates a password and saves it in a hidden file
+Small CLI script that generates a password and saves it in a hidden file with encryption.
+
 
 # How to use
-Run ./psg in terminal on linux 
+python3 -m venv .venv (create python environment)
+source .venv/bin/activate (enter python environment)
+python -m pip install -r requirements.txt (install dependencies)
 
-For Windows, remove the first line " #!/usr/bin/env python3 " attach .py to the end of the file then run the file using your interpreter.
+Run ./psg in terminal
+
+
+# Disclaimer
+Not a professional or official program. Use at your own risk.
