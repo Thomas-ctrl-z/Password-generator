@@ -25,7 +25,6 @@ letters =  (
         "v", "w", "x", "y", "z"
         )
 
-buffer = BytesIO()
 
 file = Path("./folder/.not_passwords.jsonl.aes")
 
@@ -35,7 +34,8 @@ def generate_pswd():
     usecase = input("\nGenerate password for? ")
     username = input("Username: ") 
     pswd = input("Encryption password: ")
-
+    
+    buffer = BytesIO()
     length = 12
     password = []
 
@@ -92,6 +92,8 @@ def get_pswd():
     keyword = service.strip().casefold()
     found = False
 
+    buffer = BytesIO()
+
     with open(file, "rb") as encrypted_file:
         with buffer as f:
             pyAesCrypt.decryptStream(encrypted_file, f, pswd)
@@ -112,6 +114,8 @@ Password: {account['password']}
 
 
 def view_pswd():
+    
+    buffer = BytesIO()
 
     if file.exists():
         permission = input("Are you sure you want to unencrypt file? y/n: " ).strip().lower()
@@ -149,27 +153,31 @@ def view_pswd():
         print("No encrypted file found.")
 
 def cli():
-    print(figlet_format("Pswd Manager", justify="center", font="slant", width=60))
+    while true:
 
-    options = input("""
+        print(figlet_format("Pswd Manager", justify="center", font="slant", width=60))
+
+        options = input("""
 1. Generate password
 2. Retrieve a password 
 3. Create Unencrypted passwords file
-                
-> """)
+4. Exit
 
-    if options == "1":
-        generate_pswd()
+> """).strip().lower()
 
-    elif options == "2":
-        get_pswd()
+        if options == "1":
+            generate_pswd()
 
-    elif options == "3":
-        view_pswd()
+        elif options == "2":
+            get_pswd()
 
-    else: 
-        print("Not a Valid Option")
-        # Loop to try again
-        # While Loop
+        elif options == "3":
+            view_pswd()
+
+        elif options == "q":
+            break
+
+        else: 
+            print("Not a Valid Option")
 
 cli()
