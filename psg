@@ -153,7 +153,7 @@ def view_pswd():
         print("No encrypted file found.")
 
 def cli():
-    while true:
+    while True:
 
         print(figlet_format("Pswd Manager", justify="center", font="slant", width=60))
 
@@ -174,7 +174,7 @@ def cli():
         elif options == "3":
             view_pswd()
 
-        elif options == "q":
+        elif options == "4":
             break
 
         else: 
