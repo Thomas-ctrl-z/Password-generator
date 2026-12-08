@@ -87,36 +87,40 @@ def generate_pswd():
 
 
 def get_pswd():
+        
+    matches = []
+    status = ""
 
     if file.exists():
 
         pswd = input("\nEncryption password: ")
         service = input("Input the service that the password is for: ")
         keyword = service.strip().casefold()
-        found = False
 
         buffer = BytesIO()
 
         with open(file, "rb") as encrypted_file:
             with buffer as f:
-                pyAesCrypt.decryptStream(encrypted_file, f, pswd)
-                f.seek(0)
+                try:
+                    pyAesCrypt.decryptStream(encrypted_file, f, pswd)
+                except ValueError:
+                    status = "Could not decrypt the file. Check your encryption password."
+                else:
+                    f.seek(0)
 
-                for line in f:
-                    account = json.loads(line)
+                    for line in f:
+                        account = json.loads(line)
 
-                    if account["site"].strip().casefold() == keyword:
-                        print(f"""
-Username: {account['username']}
-Password: {account['password']}
+                        if account["site"].strip().casefold() == keyword:
+                            matches.append(account)
 
-                              """)
-                        found = True
-        if not found:
-            print(f"No accounts found for {service}.")
+                    
+                    if not matches:
+                        status = f"No accounts found for {service}."
     else:
-        print("No encrypted file found. Generate a password first.")
+        status = "No encrypted file found. Generate a password first."
 
+    return matches, status
 
 def view_pswd():
     
@@ -161,39 +165,64 @@ def view_pswd():
 def cli():
     
     heading = figlet_format("Pswd Manager", justify="center", font="slant", width=60)
+
+    menu = f"""{heading.rstrip()}
+
+1. Generate password
+2. Retrieve a password
+3. Create Unencrypted passwords file
+4. Exit"""
+
+    feedback_row = len(menu.splitlines()) + 2
     status = ""
 
-    while True:
+    print("\033[?1049h\033[2J\033[H", end="", flush=True)
 
-        print("\033[2J\033[H", end="")
-        print(heading)
+    try:
+        print(menu)
+        print(f"\033[{feedback_row};r", end="", flush=True)
 
-        options = input(f"""
-1. Generate password
-2. Retrieve a password 
-3. Create Unencrypted passwords file
-4. Exit
+        while True:
+            print(f"\033[{feedback_row};1H\033[J", end="", flush=True)
 
-{status}
+            options = input(f"{status}\n> ").strip().lower()
 
-> """).strip().lower()
-
-        if options == "1":
-            generate_pswd()
-            status = "Password saved."
-
-        elif options == "2":
-            get_pswd()
-            input("\nPress Enter to return to the menu.")
             status = ""
+            print(f"\033[{feedback_row};1H\033[J", end="", flush=True)
 
-        elif options == "3":
-            status = view_pswd() or ""
+            if options == "1":
+                generate_pswd()
+                status = "Password saved."
 
-        elif options == "4":
-            break
+            elif options == "2":
+                matches, status = get_pswd()
+                total = len(matches)
 
-        else: 
-            print("Not a Valid Option")
+                for index, account in enumerate(matches, start=1):
+                    print(f"\033[{feedback_row};1H\033[J", end="", flush=True)
+
+                    print(f"{account['site']} ({index} of {total})")
+                    print(f"Username: {account['username']}")
+                    print(f"Password: {account['password']}\n")
+
+                    if index == total:
+                        input("Press Enter to clear and return to the menu.")
+                    else:
+                        choice = input("Enter = next login, q = menu: ").strip().lower()
+
+                        if choice == "q":
+                            break
+
+            elif options == "3":
+                status = view_pswd() or ""
+
+            elif options == "4":
+                break
+
+            else:
+                status = "Not a Valid Option"
+
+    finally:
+        print("\033[?1049l", end="", flush=True)
 
 cli()
