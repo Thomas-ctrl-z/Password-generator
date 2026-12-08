@@ -67,7 +67,7 @@ def generate_pswd():
                 with buffer as f:
                   pyAesCrypt.decryptStream(encrypted_file, f, pswd)
                   f.seek(0, 2)
-                  f.write(text.encode("utf-8"))
+                  f.write(content.encode("utf-8"))
                   f.seek(0)
 
                   with open(temp_file, "wb") as encrypted_output:
@@ -87,30 +87,35 @@ def generate_pswd():
 
 
 def get_pswd():
-    pswd = input("Encryption password: ")
-    service = input("Input the service that the password is for: ")
-    keyword = service.strip().casefold()
-    found = False
 
-    buffer = BytesIO()
+    if file.exists():
 
-    with open(file, "rb") as encrypted_file:
-        with buffer as f:
-            pyAesCrypt.decryptStream(encrypted_file, f, pswd)
-            f.seek(0)
+        pswd = input("\nEncryption password: ")
+        service = input("Input the service that the password is for: ")
+        keyword = service.strip().casefold()
+        found = False
 
-            for line in f:
-                account = json.loads(line)
+        buffer = BytesIO()
 
-                if account["site"].strip().casefold() == keyword:
-                    print(f"""
+        with open(file, "rb") as encrypted_file:
+            with buffer as f:
+                pyAesCrypt.decryptStream(encrypted_file, f, pswd)
+                f.seek(0)
+
+                for line in f:
+                    account = json.loads(line)
+
+                    if account["site"].strip().casefold() == keyword:
+                        print(f"""
 Username: {account['username']}
 Password: {account['password']}
 
-                          """)
-                    found = True
-    if not found:
-        print(f"No accounts found for {service}.")
+                              """)
+                        found = True
+        if not found:
+            print(f"No accounts found for {service}.")
+    else:
+        print("No encrypted file found. Generate a password first.")
 
 
 def view_pswd():
@@ -130,7 +135,7 @@ def view_pswd():
                        pyAesCrypt.decryptStream(encrypted_file, f, pswd)
 
                except ValueError:
-                    print("Could not decrypt the file. Check your password.")
+                    return "Could not decrypt the file. Check your password."
 
                else:
                     try:
@@ -140,39 +145,50 @@ def view_pswd():
                                 0o600,
                                 )
                     except FileExistsError:
-                        print(f"Export already exists: {plaintext_file}")
+                        return f"Export already exists: {plaintext_file}"
+
                     else:
                         with os.fdopen(fd, "wb") as output_file:
                             output_file.write(f.getvalue())
 
-                        print(f"Unencrypted copy saved to {plaintext_file}")
+                        return f"Unencrypted copy saved to {plaintext_file}"
 
         else: 
-            print("Export cancelled.")
+            return "Export cancelled."
     else: 
-        print("No encrypted file found.")
+        return "No encrypted file found."
 
 def cli():
+    
+    heading = figlet_format("Pswd Manager", justify="center", font="slant", width=60)
+    status = ""
+
     while True:
 
-        print(figlet_format("Pswd Manager", justify="center", font="slant", width=60))
+        print("\033[2J\033[H", end="")
+        print(heading)
 
-        options = input("""
+        options = input(f"""
 1. Generate password
 2. Retrieve a password 
 3. Create Unencrypted passwords file
 4. Exit
 
+{status}
+
 > """).strip().lower()
 
         if options == "1":
             generate_pswd()
+            status = "Password saved."
 
         elif options == "2":
             get_pswd()
+            input("\nPress Enter to return to the menu.")
+            status = ""
 
         elif options == "3":
-            view_pswd()
+            status = view_pswd() or ""
 
         elif options == "4":
             break
