@@ -27,6 +27,8 @@ letters =  (
 
 buffer = BytesIO()
 
+file = Path("./folder/.not_passwords.jsonl.aes")
+
 # default = input("Generate default Password? y/n: ").lower()
 
 def generate_pswd():
@@ -50,9 +52,8 @@ def generate_pswd():
     rng.shuffle(password)
     newpassword = "".join(password)
 
-    os.mkdir("folder")
+    file.parent.mkdir(exist_ok=True)
 
-    file = Path("./folder/.not_passwords.jsonl.aes")
     temp_file = Path("./folder/.not_passwords.jsonl.aes.tmp")
 
     content = json.dumps({
@@ -77,16 +78,13 @@ def generate_pswd():
     else:
 
         with buffer as f:
-            f.write(text.encode("utf-8"))
+            f.write(content.encode("utf-8"))
             f.seek(0)
             
             with open(file, "wb") as encrypted_file:
                 pyAesCrypt.encryptStream(f, encrypted_file, pswd, 64 * 1024)
 
 
-
-    def view_pswd():
-        print("helo")
 
 def get_pswd():
     pswd = input("Encryption password: ")
@@ -113,13 +111,50 @@ Password: {account['password']}
         print(f"No accounts found for {service}.")
 
 
+def view_pswd():
+
+    if file.exists():
+        permission = input("Are you sure you want to unencrypt file? y/n: " ).strip().lower()
+
+        if permission == "y":
+           pswd = input("Encryption password: ")
+           plaintext_file = file.with_suffix("")
+
+           with buffer as f:
+               try:
+                   with open(file, "rb") as encrypted_file:
+                       pyAesCrypt.decryptStream(encrypted_file, f, pswd)
+
+               except ValueError:
+                    print("Could not decrypt the file. Check your password.")
+
+               else:
+                    try:
+                        fd = os.open(
+                                plaintext_file,
+                                os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                                0o600,
+                                )
+                    except FileExistsError:
+                        print(f"Export already exists: {plaintext_file}")
+                    else:
+                        with os.fdopen(fd, "wb") as output_file:
+                            output_file.write(f.getvalue())
+
+                        print(f"Unencrypted copy saved to {plaintext_file}")
+
+        else: 
+            print("Export cancelled.")
+    else: 
+        print("No encrypted file found.")
+
 def cli():
     print(figlet_format("Pswd Manager", justify="center", font="slant", width=60))
 
     options = input("""
 1. Generate password
 2. Retrieve a password 
-3. View passwords file
+3. Create Unencrypted passwords file
                 
 > """)
 
