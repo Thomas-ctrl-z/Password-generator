@@ -86,41 +86,40 @@ def generate_pswd():
 
 
 
-def get_pswd():
-        
+def get_pswd(*, all_services=False):
+    if not file.exists():
+        return [], "No encrypted file found. Generate a password first."
+
+    pswd = input("\nEncryption password: ")
     matches = []
-    status = ""
 
-    if file.exists():
-
-        pswd = input("\nEncryption password: ")
+    if not all_services:
         service = input("Input the service that the password is for: ")
         keyword = service.strip().casefold()
 
-        buffer = BytesIO()
+    with open(file, "rb") as encrypted_file, BytesIO() as buffer:
+        try:
+            pyAesCrypt.decryptStream(encrypted_file, buffer, pswd)
+        except ValueError:
+            return [], "Could not decrypt the file. Check your encryption password."
 
-        with open(file, "rb") as encrypted_file:
-            with buffer as f:
-                try:
-                    pyAesCrypt.decryptStream(encrypted_file, f, pswd)
-                except ValueError:
-                    status = "Could not decrypt the file. Check your encryption password."
-                else:
-                    f.seek(0)
+        buffer.seek(0)
 
-                    for line in f:
-                        account = json.loads(line)
+        for line in buffer:
+            account = json.loads(line)
 
-                        if account["site"].strip().casefold() == keyword:
-                            matches.append(account)
+            if all_services or account["site"].strip().casefold() == keyword:
+                matches.append(account)
 
-                    
-                    if not matches:
-                        status = f"No accounts found for {service}."
-    else:
-        status = "No encrypted file found. Generate a password first."
+    if matches:
+        return matches, ""
 
-    return matches, status
+    if all_services:
+        return [], "No saved services found."
+
+    return [], f"No accounts found for {service}."
+
+
 
 def view_pswd():
     
@@ -160,7 +159,8 @@ def view_pswd():
         else: 
             return "Export cancelled."
     else: 
-        return "No encrypted file found."
+        return "No encrypted file found." 
+
 
 def cli():
     
@@ -171,7 +171,8 @@ def cli():
 1. Generate password
 2. Retrieve a password
 3. Create Unencrypted passwords file
-4. Exit"""
+4. View current services
+5. Exit"""
 
     feedback_row = len(menu.splitlines()) + 2
     status = ""
@@ -212,11 +213,31 @@ def cli():
 
                         if choice == "q":
                             break
+                
 
             elif options == "3":
                 status = view_pswd() or ""
 
+
             elif options == "4":
+                accounts, status = get_pswd(all_services=True)
+
+                if accounts:
+                    print(f"\033[{feedback_row};1H\033[J", end="", flush=True)
+                    
+                    seen = set()
+
+                    for account in accounts:
+                        site = account["site"].strip()
+                        site_key = site.casefold()
+
+                        if site_key not in seen:
+                            seen.add(site_key)
+                            print(site)
+
+                    input("\nPress Enter to return to the menu.")
+
+            elif options == "5":
                 break
 
             else:
